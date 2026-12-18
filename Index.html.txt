@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adigun AI</title>
+<style>
+body{background:#0f0f0f;color:white;font-family:Arial;padding:15px}
+#chat{height:65vh;overflow-y:auto;border:1px solid #333;border-radius:12px;padding:10px;margin-bottom:10px}
+.msg{padding:10px;border-radius:10px;margin:8px 0;max-width:88%}
+.user{background:#1e88e5;margin-left:auto}
+.ai{background:#222}
+img.pic{max-width:100%;border-radius:10px}
+.row{display:flex;gap:6px}
+input{flex:1;padding:12px;border-radius:20px;border:none}
+button{padding:12px 14px;border-radius:20px;border:none;background:#1e88e5;color:white;font-weight:bold}
+</style>
+</head>
+<body>
+<h2>&#128081; Adigun AI</h2>
+<button onclick="ownerMenu()" style="background:#ffb300;color:black">&#128081; Owner</button>
+<div id="limitTxt" style="font-size:12px;margin:8px 0">Free: 0/10</div>
+<div id="chat"><div class="msg ai">I be Adigun, Osoja Lateef own. Ask me anything!</div></div>
+<img id="preview" style="max-height:90px;display:none;border-radius:10px">
+<div class="row">
+<input type="file" id="file" accept="image/*" style="display:none" onchange="picked()">
+<button onclick="document.getElementById('file').click()" style="background:#333">&#128247; Pic</button>
+<input id="q" placeholder="Ask Adigun...">
+<button onclick="ask()">Send</button>
+</div>
+<script>
+const OWNER_PIN="LATEEF2026";
+const chat=document.getElementById('chat');
+const input=document.getElementById('q');
+const fileInput=document.getElementById('file');
+const preview=document.getElementById('preview');
+let hasPic=false;
+function isOwner(){return localStorage.getItem('adigun_owner')==='1';}
+function ownerMenu(){
+  if(isOwner()){alert("You na Owner Osoja Lateef - Unlimited FREE! &#128081;");return;}
+  let p=prompt("Enter Owner PIN:");
+  if(p===OWNER_PIN){localStorage.setItem('adigun_owner','1');updateLimit();alert("Welcome boss Osoja Lateef! Unlimited don open!");}
+  else alert("Wrong PIN brr");
+}
+function tk(){return "adigun_"+new Date().toISOString().slice(0,10);}
+function getCount(){return parseInt(localStorage.getItem(tk())||"0");}
+function updateLimit(){document.getElementById('limitTxt').innerText=isOwner()?"\uD83D\uDC51 OWNER Osoja Lateef - Unlimited FREE":("Free: "+getCount()+"/10 today");}
+updateLimit();
+function picked(){
+  let f=fileInput.files[0]; if(!f)return;
+  let r=new FileReader();
+  r.onload=e=>{preview.src=e.target.result;preview.style.display="block";hasPic=true;};
+  r.readAsDataURL(f);
+}
+function addMsg(h,w){chat.innerHTML+='<div class="msg '+w+'">'+h+'</div>';chat.scrollTop=chat.scrollHeight;}
+async function ask(){
+  let text=input.value.trim();
+  if(!text && !hasPic){alert("Write something brr");return;}
+  if(!isOwner() && getCount()>=10){addMsg("You don use free 10 finish! Pay Osoja Lateef for unlimited!","ai");return;}
+  addMsg(text||"Pic sent","user");
+  input.value="";
+  let id="l"+Date.now();
+  chat.innerHTML+='<div class="msg ai" id="'+id+'">Adigun dey think...</div>';
+  localStorage.setItem(tk(), getCount()+1); updateLimit();
+  try{
+    let promptText = "You are Adigun AI, owned by Osoja Lateef, Nigerian comedian. Adigun is Osoja Lateef, same person. Answer in funny Pidgin. User: " + (text||"make this pic fine");
+    let res = await fetch("https://text.pollinations.ai/"+encodeURIComponent(promptText)+"?model=openai");
+    let ans = await res.text();
+    document.getElementById(id).remove();
+    addMsg(ans,"ai");
+    if(hasPic || /pic|image|draw|edit/i.test(text)){
+      let imgUrl = "https://image.pollinations.ai/prompt/"+encodeURIComponent(text||"fine studio portrait")+"?width=512&height=512&seed="+Date.now();
+      addMsg("I don make image for you brr:<br><img class='pic' src='"+imgUrl+"'>","ai");
+    }
+  }catch(e){
+    document.getElementById(id).remove();
+    addMsg("Network wahala brr, try again: "+e.message,"ai");
+  }
+  hasPic=false;preview.style.display="none";fileInput.value="";
+}
+input.addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+</script>
+</body>
+</html>
